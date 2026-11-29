@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thread Nest — Orders Admin</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body{padding:100px 16px 40px;font-family:Lato,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto}
+  .card{border:1px solid #e5d9c8;border-radius:12px;padding:16px;margin:12px 0;background:#fff}
+  .card h3{margin:0 0 6px} small{color:#777}
+  input{padding:10px;border:1px solid #ccc;border-radius:8px}
+  button{padding:10px 18px;border:0;border-radius:8px;background:#a67c52;color:#fff;cursor:pointer}
+  table{width:100%;border-collapse:collapse} td,th{padding:6px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Thread Nest — Admin</h1>
+  <p>Enter your admin code to see orders and contact messages you've received.</p>
+  <input type="password" id="code" placeholder="Admin code">
+  <button id="load">View</button>
+  <p id="err" style="color:#b00"></p>
+  <h2>Orders</h2><div id="orders"><small>Nothing loaded yet.</small></div>
+  <h2>Contact messages</h2><div id="messages"><small>Nothing loaded yet.</small></div>
+  <p><a href="index.html">← Back to shop</a></p>
+</div>
+<script>
+document.getElementById('load').addEventListener('click', async () => {
+  const key = encodeURIComponent(document.getElementById('code').value.trim());
+  const err = document.getElementById('err'); err.textContent = '';
+  try {
+    const [o, m] = await Promise.all([
+      fetch('/api/orders?key=' + key).then(r => r.json()),
+      fetch('/api/messages?key=' + key).then(r => r.json())
+    ]);
+    if (o.error) { err.textContent = o.error; return; }
+    document.getElementById('orders').innerHTML = o.orders.length ? o.orders.map(x =>
+      '<div class="card"><h3>' + x.id + ' — Rs. ' + x.total + ' <small>(' + new Date(x.createdAt).toLocaleString() + ')</small></h3>' +
+      '<b>' + x.name + '</b> · ' + x.phone + ' · ' + x.email + '<br>' +
+      x.address + ', ' + x.city + (x.postal ? ' ' + x.postal : '') + '<br>' +
+      'Payment: ' + (x.payment === 'cod' ? 'Cash on Delivery' : 'Bank Transfer') + '<br>' +
+      '<table>' + x.products.map(p => '<tr><td>' + p.name + '</td><td>× ' + p.quantity + '</td><td>Rs. ' + (p.price * p.quantity) + '</td></tr>').join('') + '</table></div>'
+    ).join('') : '<small>No orders yet.</small>';
+    document.getElementById('messages').innerHTML = m.messages.length ? m.messages.map(x =>
+      '<div class="card"><h3>' + (x.subject || '(no subject)') + ' <small>(' + new Date(x.createdAt).toLocaleString() + ')</small></h3>' +
+      '<b>' + x.name + '</b> · ' + x.email + '<p>' + x.message + '</p></div>'
+    ).join('') : '<small>No messages yet.</small>';
+  } catch (e) { err.textContent = 'Could not load — is the server running?'; }
+});
+</script>
+</body>
+</html>

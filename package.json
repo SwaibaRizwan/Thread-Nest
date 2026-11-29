@@ -1,0 +1,1 @@
+{"description":"Thread Nest — handmade crochet shop, now with a working backend","main":"server.js","name":"thread-nest","scripts":{"start":"node server.js"},"version":"1.0.0"}
