@@ -97,6 +97,15 @@ const server = http.createServer(async (req, res) => {
   filePath = path.join(ROOT, filePath);
   if (!filePath.startsWith(ROOT) || filePath.startsWith(DATA_DIR)) { res.writeHead(403); return res.end('Forbidden'); }
   fs.readFile(filePath, (err, data) => {
+    if (err && url.pathname.startsWith('/public/')) {
+      // Photos were uploaded to the repo root instead of inside public/ — serve them from there
+      const alt = path.join(ROOT, decodeURIComponent(url.pathname.slice('/public/'.length)));
+      return fs.readFile(alt, (err2, data2) => {
+        if (err2) { res.writeHead(404, { 'Content-Type': 'text/html' }); return res.end('<h1>Page not found</h1><p><a href="/">Go home</a></p>'); }
+        res.writeHead(200, { 'Content-Type': MIME[path.extname(alt).toLowerCase()] || 'application/octet-stream' });
+        res.end(data2);
+      });
+    }
     if (err) { res.writeHead(404, { 'Content-Type': 'text/html' }); return res.end('<h1>Page not found</h1><p><a href="/">Go home</a></p>'); }
     res.writeHead(200, { 'Content-Type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream' });
     res.end(data);
